@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { add, formatLocale, timeAgo } from "../index.js";
+import { add, formatDuration, formatLocale, timeAgo } from "../index.js";
 
 const now = new Date(2026, 5, 15, 12);
 
@@ -52,5 +52,29 @@ describe("timeAgo", () => {
 
     test("writes Vietnamese", () => {
         expect(timeAgo(add(now, -5, "minutes"), { locale: "vi", now })).toBe("5 phút trước");
+    });
+});
+
+describe("formatDuration", () => {
+    test("shows the largest units", () => {
+        const options = { locale: "en" };
+
+        expect(formatDuration(3_900_000, options)).toBe("1 hr 5 min");
+        expect(formatDuration(3_600_000, options)).toBe("1 hr");
+        expect(formatDuration(86_700_000, options)).toBe("1 day");
+        expect(formatDuration(86_700_000, { locale: "en", maxUnits: 3 })).toBe("1 day 5 min");
+        expect(formatDuration(1500, options)).toBe("1 sec 500 ms");
+        expect(formatDuration(0, options)).toBe("0 sec");
+        expect(formatDuration(-60_000, options)).toBe("-1 min");
+        expect(formatDuration(120_000, { locale: "en", unitDisplay: "long" })).toBe("2 minutes");
+    });
+
+    test("writes Vietnamese", () => {
+        expect(formatDuration(3_900_000, { locale: "vi" })).toBe("1 giờ 5 phút");
+    });
+
+    test("rejects invalid input", () => {
+        expect(() => formatDuration(NaN)).toThrow(RangeError);
+        expect(() => formatDuration(1, { maxUnits: 0 })).toThrow(RangeError);
     });
 });

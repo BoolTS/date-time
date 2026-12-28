@@ -1,6 +1,6 @@
+import { getCached } from "./cache.js";
 import { toDate } from "./dates.js";
 import { countMonths } from "./math.js";
-const MAX_CACHED_FORMATTERS = 100;
 const MINUTE_IN_SECONDS = 60;
 const HOUR_IN_SECONDS = 60 * MINUTE_IN_SECONDS;
 const DAY_IN_SECONDS = 24 * HOUR_IN_SECONDS;
@@ -26,29 +26,16 @@ const FIELD_NAMES = [
     "second",
     "fractionalSecondDigits"
 ];
+const DURATION_UNITS = [
+    { name: "day", size: DAY_IN_SECONDS * 1000 },
+    { name: "hour", size: HOUR_IN_SECONDS * 1000 },
+    { name: "minute", size: MINUTE_IN_SECONDS * 1000 },
+    { name: "second", size: 1000 },
+    { name: "millisecond", size: 1 }
+];
+const durationFormatters = new Map();
 const dateFormatters = new Map();
 const relativeFormatters = new Map();
-/**
- * Gets a formatter from a cache, because creating one is far slower than using it. The oldest
- * formatter leaves a full cache, so locales sent by users can not fill the memory.
- * @param cache Cache to look in.
- * @param key Key of the formatter.
- * @param create Creates the formatter when the cache does not have it.
- * @returns The formatter.
- */
-const getCached = (cache, key, create) => {
-    const cached = cache.get(key);
-    if (cached !== undefined) {
-        return cached;
-    }
-    const formatter = create();
-    const oldestKey = cache.keys().next().value;
-    if (cache.size >= MAX_CACHED_FORMATTERS && oldestKey !== undefined) {
-        cache.delete(oldestKey);
-    }
-    cache.set(key, formatter);
-    return formatter;
-};
 /**
  * Writes a relative time in a language.
  * @param value Amount, negative for the past.
@@ -104,4 +91,44 @@ export const timeAgo = (time, { locale, now = Date.now() } = {}) => {
         return formatRelative(months, "month", locale);
     }
     return formatRelative(Math.trunc(seconds / DAY_IN_SECONDS), "day", locale);
+};
+/**
+ * Writes a duration in a language, from its largest unit. Parts which are 0 are left out, and what is
+ * smaller than the last shown unit is cut off.
+ * @param duration Duration in milliseconds. A negative one starts with a minus sign.
+ * @param options How to write it.
+ * @param options.locale Language to write in, the one of the machine by default.
+ * @param options.maxUnits Number of units to cover, counted from the largest one.
+ * @param options.unitDisplay Length of the unit names: `long`, `short` or `narrow`.
+ * @returns The text, such as `1 hr 5 min`.
+ * @throws {RangeError} When the duration, the number of units or the language is not valid.
+ */
+export const formatDuration = (duration, { locale, maxUnits = 2, unitDisplay = "short" } = {}) => {
+    if (!Number.isFinite(duration)) {
+        throw new RangeError(`Invalid duration: ${duration}`);
+    }
+    if (!Number.isInteger(maxUnits) || maxUnits < 1) {
+        throw new RangeError(`Invalid number of units: ${maxUnits}`);
+    }
+    /**
+     * Writes one part of the duration.
+     * @param value Amount of the unit.
+     * @param unit Name of the unit.
+     * @returns The text, such as `5 min`.
+     */
+    const formatPart = (value, unit) => getCached(durationFormatters, `${locale ?? ""}|${unitDisplay}|${unit}`, () => new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay })).format(value);
+    let rest = Math.round(Math.abs(duration));
+    const largestIndex = DURATION_UNITS.findIndex(({ size }) => rest >= size);
+    if (largestIndex === -1) {
+        return formatPart(0, "second");
+    }
+    const texts = [];
+    for (const { name, size } of DURATION_UNITS.slice(largestIndex, largestIndex + maxUnits)) {
+        const value = Math.floor(rest / size);
+        rest %= size;
+        if (value > 0) {
+            texts.push(formatPart(value, name));
+        }
+    }
+    return `${duration < 0 ? "-" : ""}${texts.join(" ")}`;
 };

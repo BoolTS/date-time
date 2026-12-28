@@ -2,8 +2,7 @@ import type { TDateFormat, TDateInput, TFormatOptions, TSplitTimeOptions, TTimeP
 
 import { pad, readParts, toDate } from "./dates.js";
 import { EDateFormat } from "./patterns.js";
-
-const TOKENS = /\[([^\]]*)\]|YYYY|YY|MM?|DD?|HH?|hh?|mm?|ss?|SSS|A/g;
+import { TOKENS } from "./tokens.js";
 
 /**
  * Splits a date into its parts.
