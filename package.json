@@ -1,10 +1,10 @@
 {
     "name": "@bool-ts/date-time",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "description": "Small date and time utilities for BoolTS",
-    "main": "dist/index.js",
+    "main": "./dist/index.cjs",
     "scripts": {
-        "build": "rm -rf ./dist && tsc",
+        "build": "rm -rf ./dist && tsc --emitDeclarationOnly && bun run ./app.build.ts",
         "test": "tsc -p ./src/test && bun test ./src/test",
         "prepublishOnly": "bun run test && bun run build"
     },
@@ -34,10 +34,17 @@
     ],
     "exports": {
         ".": {
-            "types": "./dist/index.d.ts",
-            "default": "./dist/index.js"
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            }
         },
         "./package.json": "./package.json"
     },
-    "sideEffects": false
+    "sideEffects": false,
+    "module": "./dist/index.mjs"
 }
