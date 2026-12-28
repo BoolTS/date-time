@@ -18,31 +18,6 @@ export const toDate = (input) => {
  */
 export const isValid = (input) => !Number.isNaN(new Date(input).getTime());
 /**
- * Reads the parts of a date as numbers.
- * @param date Date to read.
- * @param isUTC Reads the parts in UTC instead of the time zone of the machine.
- * @returns The parts, with months counted from 1.
- */
-export const readParts = (date, isUTC) => isUTC
-    ? {
-        year: date.getUTCFullYear(),
-        month: date.getUTCMonth() + 1,
-        date: date.getUTCDate(),
-        hours: date.getUTCHours(),
-        minutes: date.getUTCMinutes(),
-        seconds: date.getUTCSeconds(),
-        milliseconds: date.getUTCMilliseconds()
-    }
-    : {
-        year: date.getFullYear(),
-        month: date.getMonth() + 1,
-        date: date.getDate(),
-        hours: date.getHours(),
-        minutes: date.getMinutes(),
-        seconds: date.getSeconds(),
-        milliseconds: date.getMilliseconds()
-    };
-/**
  * Writes a number with zeros in front.
  * @param value Number to write.
  * @param length Least number of digits.

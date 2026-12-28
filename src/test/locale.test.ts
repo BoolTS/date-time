@@ -50,6 +50,16 @@ describe("timeAgo", () => {
         expect(timeAgo(add(now, 2, "day"), options)).toBe("in 2 days");
     });
 
+    test("writes in the given unit", () => {
+        const options = { locale: "en", now };
+
+        expect(timeAgo(add(now, -45, "day"), { ...options, unit: "day" })).toBe("45 days ago");
+        expect(timeAgo(add(now, -2, "day"), { ...options, unit: "hours" })).toBe("48 hours ago");
+        expect(timeAgo(add(now, 1, "year"), { ...options, unit: "month" })).toBe("in 12 months");
+        expect(timeAgo(add(now, -20, "hours"), { ...options, unit: "day" })).toBe("0 days ago");
+        expect(() => timeAgo(now, { ...options, unit: "milliseconds" as "seconds" })).toThrow(RangeError);
+    });
+
     test("writes Vietnamese", () => {
         expect(timeAgo(add(now, -5, "minutes"), { locale: "vi", now })).toBe("5 phút trước");
     });
@@ -67,6 +77,16 @@ describe("formatDuration", () => {
         expect(formatDuration(0, options)).toBe("0 sec");
         expect(formatDuration(-60_000, options)).toBe("-1 min");
         expect(formatDuration(120_000, { locale: "en", unitDisplay: "long" })).toBe("2 minutes");
+    });
+
+    test("writes in the given units", () => {
+        const options = { locale: "en" };
+
+        expect(formatDuration(90_060_000, { ...options, units: ["hours", "minutes"] })).toBe("25 hr 1 min");
+        expect(formatDuration(90_060_000, { ...options, units: ["minutes"] })).toBe("1,501 min");
+        expect(formatDuration(5000, { ...options, units: ["minutes", "hours"] })).toBe("0 min");
+        expect(() => formatDuration(1, { units: [] })).toThrow(RangeError);
+        expect(() => formatDuration(1, { units: ["hour" as "hours"] })).toThrow(RangeError);
     });
 
     test("writes Vietnamese", () => {

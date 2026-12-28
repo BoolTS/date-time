@@ -13,21 +13,6 @@ export declare const toDate: (input: TDateInput) => Date;
  */
 export declare const isValid: (input: TDateInput) => boolean;
 /**
- * Reads the parts of a date as numbers.
- * @param date Date to read.
- * @param isUTC Reads the parts in UTC instead of the time zone of the machine.
- * @returns The parts, with months counted from 1.
- */
-export declare const readParts: (date: Date, isUTC: boolean) => {
-    year: number;
-    month: number;
-    date: number;
-    hours: number;
-    minutes: number;
-    seconds: number;
-    milliseconds: number;
-};
-/**
  * Writes a number with zeros in front.
  * @param value Number to write.
  * @param length Least number of digits.

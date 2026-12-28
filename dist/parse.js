@@ -1,7 +1,7 @@
 import { getCached } from "./cache.js";
-import { readParts } from "./dates.js";
 import { EDateFormat } from "./patterns.js";
 import { TOKENS } from "./tokens.js";
+import { fromParts, getDaysInMonth, readParts, resolveTimeZone, toUTCTime } from "./zones.js";
 const TWO_DIGIT_YEAR_PIVOT = 69;
 const TOKEN_EXPRESSIONS = {
     YYYY: "(\\d{4})",
@@ -19,7 +19,8 @@ const TOKEN_EXPRESSIONS = {
     ss: "(\\d{2})",
     s: "(\\d{1,2})",
     SSS: "(\\d{3})",
-    A: "([AaPp][Mm])"
+    A: "([AaPp][Mm])",
+    Z: "(Z|[+-](?:[01]\\d|2[0-3]):?[0-5]\\d)"
 };
 const parsers = new Map();
 /**
@@ -99,20 +100,32 @@ const readHours = (values) => {
     return (hoursOfHalfDay % 12) + (period === "PM" ? 12 : 0);
 };
 /**
+ * Reads the offset of a text.
+ * @param text Offset, such as `+07:00`, `+0700` or `Z`.
+ * @returns The offset from UTC in milliseconds.
+ */
+const readOffsetInMs = (text) => {
+    if (text === "Z") {
+        return 0;
+    }
+    const minutes = Number(text.slice(1, 3)) * 60 + Number(text.slice(-2));
+    return (text.startsWith("-") ? -minutes : minutes) * 60_000;
+};
+/**
  * Reads a text with a pattern, without throwing.
  * @param text Text to read.
  * @param pattern Pattern of the text.
- * @param isUTC Reads the text in UTC instead of the time zone of the machine.
+ * @param timeZone Time zone of the text, the one of the machine by default.
  * @returns The date, or undefined when the text does not match or the date does not exist.
  */
-const tryParse = (text, pattern, isUTC) => {
+const tryParse = (text, pattern, timeZone) => {
     const { expression, tokens } = getCached(parsers, pattern, () => createParser(pattern));
     const match = expression.exec(text);
     if (!match) {
         return undefined;
     }
     const values = new Map(tokens.map((token, index) => [token, match[index + 1] ?? ""]));
-    const today = readParts(new Date(), isUTC);
+    const today = readParts(new Date(), timeZone);
     const givenYear = readYear(values);
     const givenMonth = readNumber(values, "MM", "M");
     const hasYear = givenYear !== undefined;
@@ -127,32 +140,28 @@ const tryParse = (text, pattern, isUTC) => {
     if (!(hours <= 23 && minutes <= 59 && seconds <= 59)) {
         return undefined;
     }
-    const date = new Date(0);
-    if (isUTC) {
-        date.setUTCFullYear(year, month - 1, day);
-        date.setUTCHours(hours, minutes, seconds, milliseconds);
+    if (month < 1 || month > 12 || day < 1 || day > getDaysInMonth(year, month)) {
+        return undefined;
     }
-    else {
-        date.setFullYear(year, month - 1, day);
-        date.setHours(hours, minutes, seconds, milliseconds);
-    }
-    const parts = readParts(date, isUTC);
-    const exists = parts.year === year && parts.month === month && parts.date === day;
-    return exists ? date : undefined;
+    const parts = { year, month, date: day, hours, minutes, seconds, milliseconds };
+    const offset = values.get("Z");
+    return offset === undefined ? fromParts(parts, timeZone) : new Date(toUTCTime(parts) - readOffsetInMs(offset));
 };
 /**
  * Reads a date from a text with a pattern, using the tokens of `format`. The whole text must match.
  * Parts smaller than the ones in the pattern start at their lowest value, and larger ones come from
  * today: `HH:mm` is a time of today, and `YYYY-MM` is the first day of a month.
+ * An offset in the text, from the token `Z`, comes before the time zone options.
  * @param text Text to read.
  * @param pattern Pattern of the text: a member of `EDateFormat`, or any text with tokens.
  * @param options How to read the text.
  * @param options.isUTC Reads the text in UTC instead of the time zone of the machine.
+ * @param options.timeZone Reads the text in this time zone. It comes before `isUTC`.
  * @returns The date.
- * @throws {RangeError} When the text does not match the pattern or the date does not exist.
+ * @throws {RangeError} When the text does not match the pattern or the date does not exist, or the time zone is unknown.
  */
-export const parse = (text, pattern = EDateFormat.date, { isUTC = false } = {}) => {
-    const date = tryParse(text, pattern, isUTC);
+export const parse = (text, pattern = EDateFormat.date, { isUTC = false, timeZone } = {}) => {
+    const date = tryParse(text, pattern, resolveTimeZone(isUTC, timeZone));
     if (!date) {
         throw new RangeError(`Invalid date: "${text}" does not match "${pattern}"`);
     }
@@ -164,4 +173,4 @@ export const parse = (text, pattern = EDateFormat.date, { isUTC = false } = {}) 
  * @param pattern Pattern of the text: a member of `EDateFormat`, or any text with tokens.
  * @returns True when the text matches the pattern and the date exists.
  */
-export const canParse = (text, pattern = EDateFormat.date) => tryParse(text, pattern, false) !== undefined;
+export const canParse = (text, pattern = EDateFormat.date) => tryParse(text, pattern) !== undefined;

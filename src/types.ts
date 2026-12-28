@@ -20,13 +20,17 @@ export type TTimeParts<TIsString extends boolean = false> = {
     milliseconds: TIsString extends true ? string : number;
 };
 
-export type TSplitTimeOptions<TIsString extends boolean = false> = {
+export type TSplitTimeOptions<TIsString extends boolean = false> = TTimeZoneOptions & {
     dateData?: TDateInput;
     isUTC?: boolean;
     isString?: TIsString;
 };
 
-export type TFormatOptions = {
+export type TTimeZoneOptions = {
+    timeZone?: string;
+};
+
+export type TFormatOptions = TTimeZoneOptions & {
     isUTC?: boolean;
 };
 
@@ -34,17 +38,28 @@ export type TFormatLocaleOptions = Intl.DateTimeFormatOptions & {
     locale?: string;
 };
 
-export type TTimeAgoOptions = {
-    locale?: string;
+export type TNowOptions = TTimeZoneOptions & {
     now?: TDateInput;
 };
+
+export type TTimeAgoOptions = TNowOptions & {
+    locale?: string;
+    unit?: Exclude<TTimeUnit, ETimeUnit.milliseconds | ETimeUnit.miliseconds | "milliseconds" | "miliseconds">;
+};
+
+export type TDiffOptions = TTimeZoneOptions & {
+    isDecimal?: boolean;
+};
+
+export type TDiffPartsOptions<TUnit extends TTimeUnit> = TTimeZoneOptions & {
+    units?: ReadonlyArray<TUnit>;
+};
+
+export type TDiffParts<TUnit extends TTimeUnit> = Record<`${TUnit}`, number>;
 
 export type TFormatDurationOptions = {
     locale?: string;
+    units?: ReadonlyArray<TDurationUnit>;
     maxUnits?: number;
     unitDisplay?: "long" | "short" | "narrow";
-};
-
-export type TLastDaysOptions = {
-    now?: TDateInput;
 };

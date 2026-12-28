@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { clamp, diff, eachDay, isBetween, isSame, lastDays, max, min, toMs } from "../index.js";
+import { add, clamp, diff, diffParts, eachDay, fromMs, isBetween, isSame, lastDays, max, min, toMs } from "../index.js";
 
 const originalTimeZone = process.env["TZ"];
 
@@ -35,6 +35,48 @@ describe("diff", () => {
 
     test("rejects an invalid unit", () => {
         expect(() => diff(0, 1, "hour" as "hours")).toThrow(RangeError);
+    });
+});
+
+describe("units of the result", () => {
+    const from = new Date(2026, 0, 31, 12);
+
+    test("keeps the fraction when asked", () => {
+        expect(diff(0, 5_400_000, "hours", { isDecimal: true })).toBe(1.5);
+        expect(diff(5_400_000, 0, "hours", { isDecimal: true })).toBe(-1.5);
+        expect(diff(new Date(2026, 5, 1), new Date(2026, 5, 16), "month", { isDecimal: true })).toBe(0.5);
+        expect(diff(from, from, "year", { isDecimal: true })).toBe(0);
+        expect(diff(from, add(from, 2, "month"), "month", { isDecimal: true })).toBe(2);
+    });
+
+    test("splits into every unit by default", () => {
+        const to = new Date(2027, 2, 3, 13, 2, 3);
+
+        expect(diffParts(from, to)).toEqual({ year: 1, month: 1, day: 3, hours: 1, minutes: 2, seconds: 3 });
+        expect(diffParts(new Date(2026, 0, 3), new Date(2026, 0, 1))).toEqual({
+            year: 0,
+            month: 0,
+            day: -2,
+            hours: 0,
+            minutes: 0,
+            seconds: 0
+        });
+    });
+
+    test("splits into the given units, in any order", () => {
+        const parts = diffParts(0, 90_061_005, { units: ["minutes", "hours", "milliseconds"] });
+        const hours: number = parts.hours;
+
+        expect(hours).toBe(25);
+        expect(parts).toEqual({ hours: 25, minutes: 1, milliseconds: 1005 });
+        expect(() => diffParts(0, 1, { units: [] })).toThrow(RangeError);
+        expect(() => diffParts(0, 1, { units: ["hour" as "hours"] })).toThrow(RangeError);
+    });
+
+    test("turns milliseconds into a unit", () => {
+        expect(fromMs(5_400_000, "hours")).toBe(1.5);
+        expect(fromMs(toMs(3, "day"), "day")).toBe(3);
+        expect(() => fromMs(1, "year" as "day")).toThrow(RangeError);
     });
 });
 
