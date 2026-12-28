@@ -1,6 +1,6 @@
 # @bool-ts/date-time
 
-Small date and time utilities without dependencies, for Bun, Node.js (ESM) and browsers.
+Small date and time utilities without dependencies, for Bun, Node.js and browsers. It has an ES module build and a CommonJS build, both with types.
 
 ```bash
 bun add @bool-ts/date-time

@@ -1,6 +1,4 @@
-import { toDate } from "./dates.js";
-import { add, startOf } from "./math.js";
-import { ETimeUnit } from "./units.js";
+import type { TDateInput, TNowOptions, TTimeZoneOptions } from "./types.cjs";
 /**
  * Lists the days between two dates, both included.
  * @param from First day.
@@ -10,15 +8,7 @@ import { ETimeUnit } from "./units.js";
  * @returns The start of each day, or an empty list when `from` is on a later day than `to`.
  * @throws {RangeError} When a date or the time zone is not valid.
  */
-export const eachDay = (from, to, options = {}) => {
-    const firstDay = startOf(from, ETimeUnit.day, options);
-    const end = toDate(to);
-    const days = [];
-    for (let day = firstDay; day <= end; day = startOf(add(firstDay, days.length, ETimeUnit.day, options), ETimeUnit.day, options)) {
-        days.push(day);
-    }
-    return days;
-};
+export declare const eachDay: (from: TDateInput, to: TDateInput, options?: TTimeZoneOptions) => Array<Date>;
 /**
  * Lists the last days, today included, from the oldest to today.
  * @param count Number of days, a whole number from 1.
@@ -28,9 +18,4 @@ export const eachDay = (from, to, options = {}) => {
  * @returns The start of each day.
  * @throws {RangeError} When the count, the date or the time zone is not valid.
  */
-export const lastDays = (count, { now = Date.now(), timeZone } = {}) => {
-    if (!Number.isInteger(count) || count < 1) {
-        throw new RangeError(`Invalid number of days: ${count}`);
-    }
-    return eachDay(add(now, 1 - count, ETimeUnit.day, { timeZone }), now, { timeZone });
-};
+export declare const lastDays: (count: number, { now, timeZone }?: TNowOptions) => Array<Date>;
